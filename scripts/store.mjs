@@ -42,9 +42,10 @@ for (const file of ["StoreLogo.png","Square44x44Logo.png","Square150x150Logo.png
 writeFileSync(join(payload,"AppxManifest.xml"), `<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:uap7="http://schemas.microsoft.com/appx/manifest/uap/windows10/7"
  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
- IgnorableNamespaces="uap desktop rescap">
+ IgnorableNamespaces="uap uap7 desktop rescap">
  <Identity Name="${xml(name)}" Publisher="${xml(publisher)}" Version="${version}.0" ProcessorArchitecture="x64"/>
  <Properties><DisplayName>${xml(display)}</DisplayName><PublisherDisplayName>${xml(author)}</PublisherDisplayName><Logo>Assets\\StoreLogo.png</Logo></Properties>
  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
@@ -58,7 +59,10 @@ writeFileSync(join(payload,"AppxManifest.xml"), `<?xml version="1.0" encoding="u
    </desktop:Extension></Extensions>
   </Application>
  </Applications>
- <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+ <Capabilities>
+  <uap7:Capability Name="globalMediaControl"/>
+  <rescap:Capability Name="runFullTrust"/>
+ </Capabilities>
 </Package>`);
 const file = join(base, `Lector-${version}-x64${test ? "-TEST-ONLY" : ""}.msix`);
 execFileSync(tool, ["pack", "/d", payload, "/p", file, "/o"], {stdio:"inherit"});
