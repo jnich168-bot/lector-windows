@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Exact draft tag to publish, e.g. v3.1.1. Leave empty for tests only.'
+        description: 'Exact draft tag, e.g. v3.1.1-beta (unsigned) or v3.1.2 (signed). Leave empty for tests only.'
         type: string
         required: false
 
@@ -30,6 +30,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features direct-update
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features beta
       - run: cargo check --locked --manifest-path src-tauri/Cargo.toml --features store
 
   publish:
@@ -37,14 +38,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release != '' && github.repository == 'jnich168-bot/lector-windows'
     runs-on: windows-latest
     timeout-minutes: 10
-    concurrency: stable-windows
+    concurrency: release-windows
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Verify and publish the exact signed draft
+      - name: Verify and publish the exact beta or stable draft
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release }}
@@ -54,20 +55,33 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $tag = $env:RELEASE_TAG
           $repo = $env:GITHUB_REPOSITORY
-          if ($tag -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid tag' }
+          if ($tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-beta)?\z') { throw 'Invalid tag' }
+          $beta = $tag.EndsWith('-beta')
           if ((gh api "repos/$repo/commits/main" --jq .sha) -ne $env:GITHUB_SHA) { throw 'Main changed' }
           $drafts = @(gh api "repos/$repo/releases?per_page=100" | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.tag_name -ceq $tag })
           if ($drafts.Count -ne 1) { throw 'Expected one draft' }
           $draft = $drafts[0]
-          if (!$draft.draft -or $draft.prerelease -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Wrong draft or revision' }
+          if (!$draft.draft -or $draft.prerelease -ne $beta -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Wrong draft, channel or revision' }
+          if ($beta -and $draft.body -notlike '*unsigned*') { throw 'Disclose unsigned Windows beta in the release notes' }
           $required = @('Lector-Setup.exe','Lector-Setup.exe.sig','SHA256SUMS.txt','latest.json')
           if (Compare-Object $required @($draft.assets.name) -CaseSensitive) { throw 'Wrong release assets' }
           $dir = Join-Path $env:RUNNER_TEMP 'signed'
           gh release download $tag -R $repo --dir $dir
-          $signature = Get-AuthenticodeSignature (Join-Path $dir 'Lector-Setup.exe')
-          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) { throw 'Trusted timestamped Windows signature required' }
+          $setup = Join-Path $dir 'Lector-Setup.exe'
+          $info = (Get-Item -LiteralPath $setup).VersionInfo
+          if ($info.ProductName -ne 'Lector for Windows' -or $info.FileVersion -ne $tag.Substring(1).Split('-')[0]) { throw 'Wrong installer product or version' }
+          $signature = Get-AuthenticodeSignature -LiteralPath $setup
+          if ($beta) {
+            if ($signature.Status -ne 'NotSigned') { throw 'Expected unsigned beta' }
+          } elseif ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) {
+            throw 'Trusted timestamped Windows signature required'
+          }
           node scripts/release.mjs verify $dir $tag
           $again = gh api "repos/$repo/releases/$($draft.id)" | ConvertFrom-Json
-          if (!$again.draft -or $again.updated_at -ne $draft.updated_at -or (Compare-Object @($again.assets.id) @($draft.assets.id))) { throw 'Draft changed' }
+          if (!$again.draft -or $again.tag_name -cne $tag -or $again.prerelease -ne $beta -or $again.target_commitish -ne $env:GITHUB_SHA -or $again.updated_at -ne $draft.updated_at -or (Compare-Object @($again.assets.id) @($draft.assets.id))) { throw 'Draft changed' }
           if (git ls-remote --tags origin "refs/tags/$tag") { throw 'Tag already exists' }
-          gh api --method PATCH "repos/$repo/releases/$($draft.id)" -F draft=false -f make_latest=true --jq .html_url
+          if ($beta) {
+            gh api --method PATCH "repos/$repo/releases/$($draft.id)" -F draft=false -F prerelease=true -f make_latest=false --jq .html_url
+          } else {
+            gh api --method PATCH "repos/$repo/releases/$($draft.id)" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+          }

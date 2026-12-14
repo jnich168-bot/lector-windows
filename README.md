@@ -6,13 +6,15 @@ A small media dock for Windows 11 x64. Keep playback controls on the taskbar or 
 
 [Try the interactive demo](https://jnich168-bot.github.io/lector-windows/) · [Releases](https://github.com/jnich168-bot/lector-windows/releases) · [Report an issue](https://github.com/jnich168-bot/lector-windows/issues)
 
-The source and web demo are available now. The first public installer is pending. When released, run the per-user setup executable. It uses Microsoft Edge WebView2 and may download the runtime from Microsoft. Open Lector from Start, choose a player, then select **Show my dock**. The preview is silent.
+Check Releases for available installers. **Windows betas are unsigned.** Windows cannot verify the publisher and may warn you or block installation. Keep your security settings enabled. You can try the web demo without installing anything.
+
+For the direct download, use `Lector-Setup.exe` from the official release. Setup installs for your Windows account. It uses Microsoft Edge WebView2 and may download the runtime from Microsoft. Open Lector from Start, choose a player, then select **Show my dock**. The preview is silent.
 
 * **All media** follows the current Windows media session. Use the monitor icon to pin a session until you switch profiles or restart.
 * **Spotify** filters for the desktop player. Use All media for a browser tab.
 * **Books & podcasts** uses timed skips in compatible players. The source app controls which actions, artwork and timing are available.
 
-Right-click the tray icon to change settings, return the dock to the taskbar or quit. The direct download checks for updates on startup and daily. Use the tray to disable automatic checks or check manually. Confirm the prompt to install and restart. Store builds leave updates and startup to Windows. To remove either edition use Windows Settings → Apps → Installed apps. See [privacy](PRIVACY.md) for data removal and [support](SUPPORT.md) for help.
+Right-click the tray icon to change settings, return the dock to the taskbar or quit. The direct download checks for updates on startup and daily. Use the tray to disable automatic checks or check manually. Betas can upgrade to newer betas or a later stable version. Stable builds only offer stable updates. Lector asks before downloading and verifies each update with its own signing key before installation. Store builds leave updates and startup to Windows. To remove either edition use Windows Settings → Apps → Installed apps. See [privacy](PRIVACY.md) for data removal and [support](SUPPORT.md) for help.
 
 ## Build from source
 

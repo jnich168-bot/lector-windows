@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -15,6 +15,8 @@ const flags = [
 ];
 const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f") };
 const certificate = env.LECTOR_CERT_THUMBPRINT;
+const beta = process.argv.includes("--beta");
+if (beta && certificate) throw Error("Unset LECTOR_CERT_THUMBPRINT for an unsigned beta");
 const options = [];
 if (certificate) {
   if (!/^[0-9a-f]{40}$/i.test(certificate)) throw Error("Invalid signing thumbprint");
@@ -26,7 +28,7 @@ if (certificate) {
 delete env.RUSTFLAGS;
 delete env.CARGO_TARGET_DIR;
 execFileSync(process.execPath, ["node_modules/@tauri-apps/cli/tauri.js", "build",
-  "--bundles", "nsis", "--features", "direct-update", ...options, "--", "--locked"], { env, stdio: "inherit" });
+  "--bundles", "nsis", "--features", beta ? "beta" : "direct-update", ...options, "--", "--locked"], { env, stdio: "inherit" });
 
 const directory = join(out, "bundle/nsis");
 const installers = readdirSync(directory).filter(file =>
@@ -42,4 +44,10 @@ for (const file of [join(out, manifest.name + ".exe"), join(directory, installer
     }
   }
   console.log("Checked for local build paths:", file);
+}
+if (beta) {
+  const path = join(directory, installers[0]);
+  const output = path.replace(/-setup\.exe$/, "-beta-setup.exe");
+  renameSync(path, output);
+  console.log("Unsigned Windows beta:", output);
 }

@@ -85,10 +85,68 @@ pub fn setup(app: &AppHandle, menu: &Menu<Wry>) -> tauri::Result<CheckMenuItem<W
     Ok(auto)
 }
 
-fn allowed(version: &str, url: &str) -> bool {
-    version.split('.').count() == 3
-        && version.split('.').all(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
-        && url == format!("https://github.com/jnich168-bot/lector-windows/releases/download/v{version}/Lector-Setup.exe")
+const DOWNLOAD: &str = "https://github.com/jnich168-bot/lector-windows/releases/download";
+
+fn numeric_version(version: &str) -> Option<[u16; 3]> {
+    let mut parts = version.split('.');
+    let numbers = [
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+    ];
+    let [major, minor, patch] = numbers;
+    (format!("{major}.{minor}.{patch}") == version).then_some(numbers)
+}
+
+fn allowed(version: &str, url: &str, tag: &str) -> bool {
+    numeric_version(version).is_some()
+        && (tag == format!("v{version}")
+            || (cfg!(feature = "beta") && tag == format!("v{version}-beta")))
+        && url == format!("{DOWNLOAD}/{tag}/Lector-Setup.exe")
+}
+
+// GitHub's "latest" endpoint excludes prereleases. Only beta installations
+// consult the public list. Construct URLs locally and pin the chosen version.
+#[cfg(feature = "beta")]
+#[derive(serde::Deserialize)]
+struct Release {
+    tag_name: String,
+    draft: bool,
+    prerelease: bool,
+}
+
+#[cfg(feature = "beta")]
+fn newest(releases: &[Release]) -> Option<&str> {
+    releases
+        .iter()
+        .filter_map(|release| {
+            if release.draft {
+                return None;
+            }
+            let tag = release.tag_name.as_str();
+            let suffix = if release.prerelease { "-beta" } else { "" };
+            let version = numeric_version(tag.strip_prefix('v')?.strip_suffix(suffix)?)?;
+            Some((version, !release.prerelease, tag))
+        })
+        .max()
+        .map(|(_, _, tag)| tag)
+}
+
+#[cfg(feature = "beta")]
+async fn beta_target() -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+    let bytes = reqwest::Client::builder()
+        .user_agent("Lector-Windows")
+        .timeout(Duration::from_secs(15))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?
+        .get("https://api.github.com/repos/jnich168-bot/lector-windows/releases?per_page=100")
+        .send()
+        .await?
+        .error_for_status()?
+        .bytes()
+        .await?;
+    let releases: Vec<Release> = serde_json::from_slice(&bytes)?;
+    Ok(newest(&releases).ok_or("No public release")?.to_owned())
 }
 
 pub fn check(app: AppHandle, manual: bool) {
@@ -110,25 +168,34 @@ async fn run(
     app: &AppHandle,
     manual: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let updater = app
-        .updater_builder()
-        .timeout(Duration::from_secs(60))
-        .build()?;
+    let builder = app.updater_builder().timeout(Duration::from_secs(60));
+    #[cfg(feature = "beta")]
+    let tag = beta_target().await?;
+    #[cfg(feature = "beta")]
+    let builder = builder.endpoints(vec![format!("{DOWNLOAD}/{tag}/latest.json").parse()?])?;
+    let updater = builder.build()?;
     let Some(update) = updater.check().await? else {
         if manual {
             message("Lector is up to date.", false);
         }
         return Ok(());
     };
-    if !allowed(&update.version, update.download_url.as_str()) {
+    #[cfg(not(feature = "beta"))]
+    let tag = format!("v{}", update.version);
+    if !allowed(&update.version, update.download_url.as_str(), &tag) {
         return Err("Unexpected update address".into());
     }
     if !manual && !enabled(app) {
         return Ok(());
     }
+    let label = if tag.ends_with("-beta") {
+        " beta is available. Windows cannot verify its publisher. Lector will check the update signature."
+    } else {
+        " is available."
+    };
     if !message(
         &format!(
-            "Lector {} is available. Download it and restart Lector now?",
+            "Lector {}{label} Download it and restart Lector now?",
             update.version
         ),
         true,
@@ -155,9 +222,44 @@ async fn run(
 fn accepts_only_the_official_versioned_installer() {
     let url =
         "https://github.com/jnich168-bot/lector-windows/releases/download/v3.2.0/Lector-Setup.exe";
-    assert!(allowed("3.2.0", url));
-    assert!(!allowed("3.2.1", url));
-    assert!(!allowed("3.2.0", &url.replace("github.com", "example.org")));
-    assert!(!allowed("3.2.0", &format!("{url}?other")));
-    assert!(!allowed("3.2.0-rc.1", url));
+    let tag = "v3.2.0";
+    assert!(allowed("3.2.0", url, tag));
+    assert!(!allowed("3.2.1", url, tag));
+    assert!(!allowed(
+        "3.2.0",
+        &url.replace("github.com", "example.org"),
+        tag
+    ));
+    assert!(!allowed("3.2.0", &format!("{url}?other"), tag));
+    assert!(!allowed("3.2.0-rc.1", url, tag));
+    let beta = url.replace(tag, "v3.2.0-beta");
+    assert!(!allowed("3.2.0", &beta, tag));
+    assert!(!allowed("3.2.0", url, "v3.2.0-beta"));
+    assert_eq!(
+        allowed("3.2.0", &beta, "v3.2.0-beta"),
+        cfg!(feature = "beta")
+    );
+}
+
+#[cfg(all(test, feature = "beta"))]
+#[test]
+fn beta_uses_only_published_versioned_tags_and_can_move_to_stable() {
+    let release = |tag: &str, draft, prerelease| Release {
+        tag_name: tag.into(),
+        draft,
+        prerelease,
+    };
+    let mut list = vec![
+        release("v9.0.0-beta", true, true),
+        release("v8.0.0-rc", false, true),
+        release("v7.0.0-beta", false, false),
+        release("v6.0.0", false, true),
+        release("v5.0.0/other", false, false),
+    ];
+    assert_eq!(newest(&list), None);
+    list.push(release("v3.10.0-beta", false, true));
+    list.push(release("v3.9.0", false, false));
+    assert_eq!(newest(&list), Some("v3.10.0-beta"));
+    list.push(release("v3.10.1", false, false));
+    assert_eq!(newest(&list), Some("v3.10.1"));
 }

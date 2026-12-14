@@ -6,7 +6,6 @@ import { pathToFileURL } from "node:url";
 
 const config = JSON.parse(readFileSync("src-tauri/tauri.conf.json"));
 const {version} = config;
-const tag = "v" + version;
 const file = "Lector-Setup.exe";
 const repo = "jnich168-bot/lector-windows";
 const publicKey = readFileSync("src-tauri/updater.pub", "utf8").trim();
@@ -35,7 +34,8 @@ export function verifyUpdate(bytes, signature) {
     Buffer.from(global, "base64")), "Invalid signed comment");
 }
 
-export function prepare(dir, check) {
+export function prepare(dir, check, tag) {
+  assert.ok(tag === "v" + version || tag === "v" + version + "-beta", "Unexpected release tag");
   const read = name => readFileSync(join(dir, name));
   const signature = read(file + ".sig").toString().trim();
   verifyUpdate(read(file), signature);
@@ -57,7 +57,6 @@ export function prepare(dir, check) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , action, dir, expected] = process.argv;
   assert.ok(["prepare", "verify"].includes(action));
-  assert.equal(expected, tag);
-  prepare(dir, action === "verify");
-  console.log("Verified the signed installer and update manifest for " + tag);
+  prepare(dir, action === "verify", expected);
+  console.log("Verified the update signature and manifest for " + expected);
 }
