@@ -1,0 +1,1 @@
+Lector update verification test. This file is not executable.

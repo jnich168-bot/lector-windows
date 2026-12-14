@@ -1,0 +1,7 @@
+{
+  "identifier": "settings",
+  "description": "The local preferences window can move and close itself and configure dock placement.",
+  "windows": ["settings"],
+  "permissions": ["core:window:allow-start-dragging", "core:window:allow-close", "allow-placement-info", "allow-set-placement",
+    "core:event:allow-listen", "core:event:allow-unlisten", "allow-show-marker"]
+}

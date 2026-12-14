@@ -1,0 +1,5 @@
+* text=auto eol=lf
+tests/sample.txt -text
+tests/sample.txt.sig -text
+*.png binary
+*.ico binary

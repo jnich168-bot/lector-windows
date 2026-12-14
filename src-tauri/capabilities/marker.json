@@ -1,0 +1,6 @@
+{
+  "identifier": "marker",
+  "description": "The local snap point marker can move itself and report its own position.",
+  "windows": ["marker"],
+  "permissions": ["core:window:allow-start-dragging", "allow-finish-marker"]
+}

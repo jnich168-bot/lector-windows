@@ -1,0 +1,18 @@
+{
+  "identifier": "dock",
+  "description": "The local dock can control Windows sessions and open settings.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-hide",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-open-settings",
+    "allow-set-mode",
+    "allow-placement-info",
+    "allow-media-sessions",
+    "allow-media-control"
+  ]
+}
