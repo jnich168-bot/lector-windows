@@ -6,6 +6,7 @@ const views = {
   main: () => import("./App.svelte"),
   settings: () => import("./lib/Settings.svelte"),
   marker: () => import("./lib/Marker.svelte"),
+  picker: () => import("./lib/SourcePicker.svelte"),
 };
 
 const loadView = views[getCurrentWindow().label];

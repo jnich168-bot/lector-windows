@@ -1,0 +1,6 @@
+{
+  "identifier": "picker",
+  "description": "Only the local source picker can read and answer the open selection.",
+  "windows": ["picker"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "allow-picker-data", "allow-picker-done"]
+}

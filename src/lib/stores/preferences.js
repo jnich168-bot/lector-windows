@@ -1,4 +1,5 @@
 export const profiles = [
+  { id: "browser", title: "Audible", colour: "#ffba77", track: "The Crossing", artist: "Browser player" },
   { id: "spotify", title: "Spotify", colour: "#70dda1", track: "Night Drive", artist: "Sol Cortez" },
   { id: "spoken", title: "Books & podcasts", colour: "#c3abff", track: "Signal Hill", artist: "Ep. 42" },
   { id: "all", title: "All media", colour: "#81c8ff", track: "Ocean Avenue", artist: "North Shore" },
@@ -8,7 +9,7 @@ const key = "lector.v3.layout";
 const flag = (value, fallback) => typeof value === "boolean" ? value : fallback;
 
 export function layoutFor(id, source = {}) {
-  const speech = id === "spoken";
+  const speech = id === "spoken" || id === "browser";
   const buttons = ["track", "skip", "auto"].includes(source?.buttons)
     ? source.buttons : speech ? "skip" : id === "spotify" ? "track" : "auto";
   return {

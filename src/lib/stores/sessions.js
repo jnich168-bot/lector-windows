@@ -4,11 +4,13 @@ export function eligible(sessions, mode) {
   if (mode === "spotify") {
     return sessions.filter(s => /^(?:Spotify(?:\.exe)?|SpotifyAB\.SpotifyMusic_[^!]+!Spotify|.*[\\/]Spotify\.exe)$/i.test(s.appId));
   }
-  return mode === "spoken" || mode === "all" ? sessions : [];
+  return ["spoken", "all", "browser"].includes(mode) ? sessions : [];
 }
 
-export function selectSession(sessions, id) {
+export function selectSession(sessions, id, mode) {
   if (id) return sessions.find(session => session.id === id) ?? null;
+  // Windows identifies a media session, never a particular website.
+  if (mode === "browser") return null;
   return sessions.find(s => s.current) ?? sessions.find(s => s.playing) ?? sessions[0] ?? null;
 }
 
@@ -23,6 +25,23 @@ export function appName(appId) {
 export function hasClock(session) {
   return Number.isFinite(session?.duration) && session.duration > 0 &&
     Number.isFinite(session.position) && session.position >= 0 && session.position <= session.duration;
+}
+
+// Chrome can accept several seeks while continuing to publish the same
+// paused timeline. Keep only the last accepted target for that exact clock.
+export function pausedSeek(source, command) {
+  if (command?.action !== "seek" || command.id !== source?.id || source.playing ||
+      !source.canSeek || !hasClock(source) || !Number.isFinite(command.value) ||
+      command.value < 0 || command.value > source.duration || command.value === source.position) return null;
+  const { id, appId, title, duration, position } = source;
+  return { id, appId, title, duration, position, target: command.value };
+}
+
+export function withPausedSeek(source, pending) {
+  if (!source || !pending || source.playing || !source.canSeek ||
+      source.id !== pending.id || source.appId !== pending.appId || source.title !== pending.title ||
+      source.duration !== pending.duration || source.position !== pending.position) return source;
+  return { ...source, position: pending.target, estimated: true };
 }
 
 export function transport(session, layout) {

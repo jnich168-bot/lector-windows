@@ -19,6 +19,8 @@
   {:else if icon === "spotify"}
     <path d="M9 17V6l12-3v12M9 10l12-3" />
     <ellipse cx="5.5" cy="18" rx="3.5" ry="3" fill="currentColor" /><ellipse cx="17.5" cy="16" rx="3.5" ry="3" fill="currentColor"/>
+  {:else if icon === "browser"}
+    <path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14" stroke-width="1.7" />
   {:else if icon === "spoken"}
     <rect x="8" y="2" width="8" height="14" rx="4"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 7v4"/>
   {:else if icon === "locate"}

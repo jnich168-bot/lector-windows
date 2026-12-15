@@ -5,8 +5,10 @@ use tauri::{
     WindowEvent,
 };
 
+mod browser;
 pub mod media;
 mod placement;
+mod source_menu;
 #[cfg(all(windows, not(feature = "store")))]
 mod startup;
 #[cfg(all(windows, feature = "direct-update", not(feature = "store")))]
@@ -100,6 +102,11 @@ pub fn run() {
     builder
         .manage(media::MediaState::default())
         .invoke_handler(tauri::generate_handler![
+            browser::browser_library,
+            browser::browser_window,
+            source_menu::choose_source,
+            source_menu::picker_data,
+            source_menu::picker_done,
             open_settings,
             set_mode,
             placement::placement_info,

@@ -21,6 +21,7 @@ Enjoyed the demo? **Star Lector** at the top of this page to save it for later a
 
 - **Follow the music.** Pick All media to follow the active Windows session. Use the monitor icon to pin a player. The Spotify profile follows the desktop app.
 - **Skip back a sentence.** Books & podcasts offers 10, 15 and 30 second jumps and playback speed controls when the player supports them.
+- **Listen with Audible Australia.** Choose the Audible profile and click the book icon to open your library in Chrome or your default browser. Start a book, then pick it with the monitor icon. The four squares minimize or restore the Cloud Player window. Lector is independent of Audible and Amazon.
 - **Make room on your desktop.** Choose the controls you use, adjust the tint and opacity, then save a position for each display.
 
 | Books & podcasts | Appearance | Display and position |

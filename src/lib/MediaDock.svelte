@@ -3,10 +3,11 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { appName, eligible, hasClock, selectSession, sessionCommand, transport } from "./stores/sessions.js";
+  import { appName, eligible, hasClock, pausedSeek, selectSession, sessionCommand, transport, withPausedSeek } from "./stores/sessions.js";
   import { formatTime, speedOptions } from "./stores/player.js";
   import { profiles, useTint } from "./stores/preferences.js";
   import Icons from "./Icons.svelte";
+  import BrowserButtons from "./BrowserButtons.svelte";
 
   let { mode, layout, settings, position } = $props();
   const dock = getCurrentWindow();
@@ -18,19 +19,28 @@
   let notice = $state("");
   let timer, messageTimer, stopped = false, inFlight = false;
   let sources = $derived(eligible(sessions, mode));
-  let active = $derived(selectSession(sources, pinned));
+  let browser = $derived(mode === "browser");
+  let pending = $state.raw(null);
+  let reported = $derived(selectSession(sources, pinned, mode));
+  let active = $derived(withPausedSeek(reported, pending));
+  $effect(() => {
+    if (pending && !active?.estimated) pending = null;
+  });
   let title = $derived(active?.title || (active ? appName(active.appId)
     : loading ? "Connecting…" : failed ? "Windows media unavailable" : pinned ? "Player disconnected"
-    : mode === "spotify" ? "Spotify" : mode === "spoken" ? "Books & podcasts" : "All media"));
+    : browser ? "Audible in browser" : mode === "spotify" ? "Spotify" : mode === "spoken" ? "Books & podcasts" : "All media"));
   let hint = $derived(loading ? "Looking for players" : failed ? "Retrying automatically" :
     pinned ? "Choose another player" : mode === "spotify" ? "Play in the Spotify desktop app" :
+    browser ? "Open library · Pick player" :
     mode === "spoken" ? "Play a book or podcast in your app" : "Start playback in a Windows app");
   let secondary = $derived(active ? (!layout.source && active.artist) || appName(active.appId) : hint);
   let clock = $derived(hasClock(active));
   let controls = $derived(transport(active, layout));
   let playLabel = $derived(active?.playing ? "Pause" : "Play");
   let rate = $derived(active?.rate > 0 ? Math.round(active.rate * 100) / 100 : null);
-  let auto = $derived(mode === "spotify" ? "Spotify desktop" : "Follow Windows");
+  let auto = $derived(browser ? "Choose browser player" : mode === "spotify" ? "Spotify desktop" : "Follow Windows");
+  let choosing = $state(false);
+  let browserButtons = $state();
   let profile = $derived(profiles.find(p => p.id === mode));
 
   async function poll() {
@@ -58,13 +68,37 @@
     messageTimer = setTimeout(() => notice = "", 3600);
   }
 
+  async function chooseSource(event) {
+    if (choosing) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const choices = [{ id: "", label: auto }, ...sources.map(s => ({
+      id: s.id, label: appName(s.appId) + " · " + (s.title || s.artist || "Untitled"),
+    }))];
+    choosing = true;
+    try {
+      const choice = await invoke("choose_source", {
+        choices, selected: pinned, fraction: (rect.x + rect.width / 2) / window.innerWidth,
+      });
+      if (stopped || choice == null) return;
+      if (choice && !sources.some(s => s.id === choice)) return message("Player disconnected");
+      pinned = choice;
+      notice = "";
+    } catch { message("Couldn’t open player list"); }
+    finally { choosing = false; }
+  }
+
   async function send(action, value) {
+    const source = reported;
     const command = sessionCommand(active, layout, action, value);
     if (!command || busy || stopped) return;
     busy = true;
     try {
       await invoke("media_control", command);
+      if (browser && command.action === "seek" && !stopped && pinned === command.id) {
+        pending = pausedSeek(source, command);
+      }
       notice = "";
+      if (action === "toggle") await browserButtons?.minimize(command.id);
     } catch {
       message("Player declined the command");
     } finally {
@@ -112,10 +146,11 @@
       {:else}<Icons icon={mode} size={17}/>{/if}
     </div>
   {/if}
-  <div class="info" class:centered={layout.centered} title={active ? [title, active.artist, appName(active.appId), clock && formatTime(active.position) + " of " + formatTime(active.duration)].filter(Boolean).join(" · ") : hint}>
+  <div class="info" class:centered={layout.centered} title={active ? [title, active.artist, appName(active.appId), clock && formatTime(active.position) + " of " + formatTime(active.duration), active.estimated && "Requested position · waiting for browser clock"].filter(Boolean).join(" · ") : hint}>
     <div class="title">{title}</div>
     <div class="sub">
-      {#if layout.time && clock}<span>{formatTime(active.position)}</span> · {/if}{notice || secondary}
+      {#if notice}{notice}
+      {:else}{#if layout.time && clock}<span>{active.estimated ? "≈" : ""}{formatTime(active.position)}</span> · {/if}{secondary}{/if}
     </div>
   </div>
 
@@ -146,16 +181,13 @@
   </div>
   <div class="divider"></div>
   <div class="destinations">
-    <label class="source" class:pinned={!!pinned} title={"Choose player · " + (pinned ? active?.title || "Disconnected" : auto)}>
+    {#if browser}
+      <BrowserButtons {message} session={active} bind:this={browserButtons} />
+    {/if}
+    <button class="source" class:pinned={!!pinned} class:choose={browser && !active} title={"Choose player · " + (pinned ? active?.title || "Disconnected" : auto)}
+      onclick={chooseSource} aria-label="Choose player" aria-haspopup="menu" aria-expanded={choosing}>
       <Icons icon="source" size={15} />
-      <select aria-label="Choose player" bind:value={pinned}>
-        <option value="">{auto}</option>
-        {#if pinned && !active}<option value={pinned} disabled>Disconnected</option>{/if}
-        {#each sources as session (session.id)}
-          <option value={session.id}>{appName(session.appId)} · {session.title || session.artist || "Untitled"}</option>
-        {/each}
-      </select>
-    </label>
+    </button>
     <button class="sm" title="Dock settings" aria-label="Dock settings" onclick={settings}><Icons icon="settings" size={15} /></button>
     <button class="sm" title="Hide to tray" aria-label="Hide to tray" onclick={() => dock.hide()}><Icons icon="hide"/></button>
   </div>
@@ -165,9 +197,9 @@
   .cover { display: grid; place-items: center; background: #16181b99; flex: none; }
   .source { display: grid; place-items: center; position: relative; width: 22px; height: 26px; border-radius: 6px; filter: drop-shadow(0 1px 2px #000); }
   .source:hover { background: #ffffff1f; }
-  .source:focus-within { outline: 1px solid #fff; }
+  .source[aria-expanded=true] { background: #ffffff20; }
   .pinned { color: #9ee7c9; }
-  .source select { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; color-scheme: dark; opacity: 0; }
+  .choose { color: #ffca81; }
   .sub { color: #ffffffbf; }
   .play:disabled { opacity: .55; }
 </style>

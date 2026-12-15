@@ -1,5 +1,10 @@
 fn main() {
     let commands = tauri_build::AppManifest::new().commands(&[
+        "browser_library",
+        "browser_window",
+        "choose_source",
+        "picker_data",
+        "picker_done",
         "open_settings",
         "set_mode",
         "placement_info",

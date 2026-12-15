@@ -12,7 +12,7 @@
   const current = getCurrentWindow();
   const saved = readPreferences();
   const switches = [["artwork", "Artwork"], ["progress", "Progress bar"], ["time", "Elapsed time"], ["speed", "Playback speed"]];
-  const hues = { spotify: -78, spoken: 32, all: -22 };
+  const hues = { browser: 0, spotify: -78, spoken: 32, all: -22 };
   let mode = $state(saved.mode ?? "all");
   let layouts = $state(saved.layouts);
   let layout = $derived(layouts[mode]);
@@ -40,6 +40,7 @@
   });
 
   let help = $derived({
+    browser: "Choose your book with the monitor. The four squares show or hide the player.",
     spotify: "Control Spotify on your desktop through Windows.",
     spoken: "Skip by time in compatible audiobook and podcast apps.",
     all: "Follow the active Windows player or pin one from the dock."

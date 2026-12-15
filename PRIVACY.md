@@ -10,6 +10,12 @@ Lector asks Windows which apps are sharing media sessions. It reads player ident
 
 The dock also uses display geometry and window positions to place the overlay. It does not capture screen contents. Closing the dock to the tray keeps the app running. Choose **Quit Lector** to stop it.
 
+## Optional browser shortcut
+
+Choosing the book icon in the Audible profile opens the Australian library in Chrome or your default browser. The browser handles sign-in and playback under the website’s own privacy policy. Lector does not read the page or your sign-in details.
+
+When you use the library button, Lector checks browser window titles and, if needed, Chrome tab labels through Windows accessibility to return to the library. To show or minimize the Cloud Player, Lector matches the browser application and window title. These checks run on your PC. Lector does not save tab labels, window titles or browsing history.
+
 ## On this PC
 
 Lector saves your selected profile, button and appearance options, display identifiers, named snap points, visibility and position under your Windows account. WebView2 manages local storage and browser cache. If you enable **Start with Windows**, Lector registers its executable path in the current user's Windows startup settings. Disable it from the tray.

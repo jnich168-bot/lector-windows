@@ -5,8 +5,9 @@
   import { useTint } from "./stores/preferences.js";
 
   let { profile, layout, position } = $props();
-  let length = $derived(profile.id === "spoken" ? 11320 : 228);
-  let elapsed = $derived(profile.id === "spoken" ? 4321 : 88);
+  let longForm = $derived(profile.id === "spoken" || profile.id === "browser");
+  let length = $derived(longForm ? 11320 : 228);
+  let elapsed = $derived(longForm ? 4321 : 88);
   let playing = $state(false);
   let alternate = $state(false);
   const rate = 1.2;
@@ -68,9 +69,12 @@
   <button aria-label={skip ? "Preview forward" : "Preview next"} onclick={() => step(1)}>
     <Icons icon={skip ? "forward" : "next"} seconds={layout.seconds} size={17}/>
   </button>
-  {#if layout.speed}<strong class="rate">{rate}×</strong>{/if}
+  {#if layout.speed && profile.id !== "browser"}<strong class="rate">{rate}×</strong>{/if}
   <div class="divider"></div>
   <div class="trailing">
+    {#if profile.id === "browser"}
+      <Icons icon="browser" size={14}/><Icons icon="grid" size={13}/>
+    {/if}
     <Icons icon="source" size={15}/>
     <Icons icon="settings" size={14}/><Icons icon="hide" size={14}/>
   </div>
