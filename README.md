@@ -4,6 +4,10 @@ Skip a track, rewind a podcast or speed up an audiobook without switching window
 
 <!-- microsoft-store -->
 
+**[Download Lector 3.1.3 beta for Windows 11 x64](https://github.com/jnich168-bot/lector-windows/releases/download/v3.1.3-beta/Lector-Setup.exe)** · [Release notes and checksums](https://github.com/jnich168-bot/lector-windows/releases/tag/v3.1.3-beta)
+
+This beta is unsigned. Windows cannot verify the publisher and may warn you or block installation. Keep Windows security enabled.
+
 **[Try the interactive demo](https://lectordock.com/)** &nbsp; · &nbsp; [Get help](https://lectordock.com/support) &nbsp; · &nbsp; [Report a bug](https://github.com/jnich168-bot/lector-windows/issues) &nbsp; · &nbsp; [Support on Ko-fi](https://ko-fi.com/jacknicholson)
 
 <p align="center">
@@ -37,7 +41,7 @@ The [browser demo](https://lectordock.com/) works without installation. The Micr
 <details>
 <summary>Direct downloads and setup</summary>
 
-When a direct download is available, get `Lector-Setup.exe` from [official releases](https://github.com/jnich168-bot/lector-windows/releases). **Direct Windows betas are unsigned.** Windows may warn you or block setup. Keep your security settings enabled. Setup installs for your Windows account and may fetch WebView2 from Microsoft.
+Download `Lector-Setup.exe` from [official releases](https://github.com/jnich168-bot/lector-windows/releases). Run the installer to add Lector to the Start menu for your Windows account. Setup may fetch WebView2 from Microsoft. Lector verifies in-app updates with a separate signing key.
 
 </details>
 
