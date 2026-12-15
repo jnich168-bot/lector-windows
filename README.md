@@ -1,12 +1,21 @@
-<p align="center">
-  <a href="https://lectordock.com/"><img src="https://lectordock.com/screenshots/01-player.png" alt="Lector’s compact Windows dock with artwork, track details, progress and playback controls" width="100%"></a>
-</p>
-
 # Lector Media Dock
 
-Keep music, podcasts and audiobooks within reach on Windows 11. Lector puts the controls for your current player on the taskbar or anywhere on your desktop. Audio stays in the original app.
+Skip a track, rewind a podcast or speed up an audiobook without switching windows. Lector puts media controls on your Windows 11 taskbar or anywhere on your desktop. Audio stays in your usual app.
+
+<!-- microsoft-store -->
 
 **[Try the interactive demo](https://lectordock.com/)** &nbsp; · &nbsp; [Get help](https://lectordock.com/support) &nbsp; · &nbsp; [Report a bug](https://github.com/jnich168-bot/lector-windows/issues) &nbsp; · &nbsp; [Support on Ko-fi](https://ko-fi.com/jacknicholson)
+
+<p align="center">
+  <a href="https://lectordock.com/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://lectordock.com/screenshots/lector-social.png">
+      <img src="https://lectordock.com/screenshots/lector-demo.gif" width="100%" alt="Try Lector’s interactive demo. The dock skips a song, rewinds a podcast from 12:34 to 12:04 and sets an audiobook to 1.5× speed.">
+    </picture>
+  </a>
+</p>
+
+Enjoyed the demo? **Star Lector** at the top of this page to save it for later and help other people find it.
 
 ## Using Lector
 
@@ -22,9 +31,14 @@ Select a screenshot for the full view. The examples use sample media.
 
 ## Get Lector
 
-The [browser demo](https://lectordock.com/) works without installation. For Windows builds, check [official releases](https://github.com/jnich168-bot/lector-windows/releases) or [build from source](#build-from-source). The app needs Windows 11 x64, Microsoft Edge WebView2 and a player that shares a Windows media session.
+The [browser demo](https://lectordock.com/) works without installation. The Microsoft Store release is pending. You can [build from source](#build-from-source) today. The app needs Windows 11 x64, Microsoft Edge WebView2 and a player that shares a Windows media session.
 
-When a direct release is available, download `Lector-Setup.exe` from that release. **Direct Windows betas are unsigned.** Windows may warn you or block setup. Keep your security settings enabled. Setup installs for your Windows account and may fetch WebView2 from Microsoft.
+<details>
+<summary>Direct downloads and setup</summary>
+
+When a direct download is available, get `Lector-Setup.exe` from [official releases](https://github.com/jnich168-bot/lector-windows/releases). **Direct Windows betas are unsigned.** Windows may warn you or block setup. Keep your security settings enabled. Setup installs for your Windows account and may fetch WebView2 from Microsoft.
+
+</details>
 
 Open Lector from Start, choose a player and select **Show my dock**. Start playback in your usual app. The settings preview is silent. Right-click the tray icon to open settings, return the dock to the taskbar or quit.
 
